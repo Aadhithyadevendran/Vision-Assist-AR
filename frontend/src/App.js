@@ -12,7 +12,7 @@ import {
 // Import components
 import ObjectDetection from "./components/ObjectDetection";
 import TextRecognition from "./components/TextRecognition";
-// import FaceRecognition from './components/FaceRecognition';
+import FaceRecognition from "./components/FaceRecognition";
 import CurrencyRecognition from "./components/CurrencyRecognition";
 import NavigationAssist from "./components/NavigationAssist";
 import EmergencySOS from "./components/EmergencySOS";
@@ -72,8 +72,8 @@ function App() {
         return <ObjectDetection addNotification={addNotification} />;
       case "text":
         return <TextRecognition addNotification={addNotification} />;
-      // case 'face':
-      //   return <FaceRecognition addNotification={addNotification} />;
+      case "face":
+        return <FaceRecognition addNotification={addNotification} />;
       case "currency":
         return <CurrencyRecognition addNotification={addNotification} />;
       case "navigation":
@@ -95,7 +95,7 @@ function App() {
               <Eye className="w-8 h-8 text-purple-400" />
               <div>
                 <h1 className="text-2xl font-bold text-white">
-                  - VisionAssist AR
+                  VisionAssist AR
                 </h1>
                 <p className="text-xs text-gray-400">
                   Your Intelligent Navigation Companion
@@ -197,14 +197,7 @@ function HomeScreen({ setActiveModule, speak }) {
       description: "Read text from images and documents",
       greeting: "Opening text reader for you, -",
     },
-    // {
-    //   id: 'face',
-    //   name: 'Face Recognition',
-    //   icon: Camera,
-    //   color: 'from-purple-500 to-purple-700',
-    //   description: 'Recognize familiar faces',
-    //   greeting: 'Opening face recognition for you, -'
-    // },
+
     {
       id: "currency",
       name: "Currency ID",
@@ -229,12 +222,22 @@ function HomeScreen({ setActiveModule, speak }) {
       description: "Emergency alert system",
       greeting: "Opening emergency SOS system, -",
     },
+    {
+      id: "face",
+      name: "Face Recognition",
+      icon: Camera,
+      color: "from-purple-500 to-purple-700",
+      description: "Recognize familiar faces",
+      greeting: "Opening face recognition for you, -",
+    },
   ];
 
   return (
     <div className="space-y-8">
       <div className="text-center">
-        <h2 className="text-4xl font-bold text-white mb-4">Welcome, -</h2>
+        <h2 className="text-4xl font-bold text-white mb-4">
+          Welcome, to VisionAssist AR
+        </h2>
         <p className="text-gray-300 text-lg">
           Your intelligent companion for safe navigation and environmental
           awareness

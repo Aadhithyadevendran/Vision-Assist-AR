@@ -1,6 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
-import * as faceapi from 'face-api.js';
-import { User, Camera, UserPlus, Users, Play, Square, RefreshCw } from 'lucide-react';
+import React, { useState, useRef, useEffect } from "react";
+import * as tf from "@tensorflow/tfjs";
+import * as faceapi from "face-api.js";
+import {
+  User,
+  Camera,
+  UserPlus,
+  Users,
+  Play,
+  Square,
+  RefreshCw,
+} from "lucide-react";
 
 function FaceRecognition({ addNotification }) {
   const [modelsLoaded, setModelsLoaded] = useState(false);
@@ -10,9 +19,9 @@ function FaceRecognition({ addNotification }) {
   const [labeledDescriptors, setLabeledDescriptors] = useState([]);
   const [faceMatcher, setFaceMatcher] = useState(null);
   const [registrationMode, setRegistrationMode] = useState(false);
-  const [newPersonName, setNewPersonName] = useState('');
+  const [newPersonName, setNewPersonName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -22,29 +31,34 @@ function FaceRecognition({ addNotification }) {
   useEffect(() => {
     const loadModels = async () => {
       try {
-        console.log('Loading face-api models...');
-        console.log('TensorFlow.js version:', await import('@tensorflow/tfjs').then(tf => tf.version.tfjs));
-        
-        const MODEL_URL = '/models';
-        
-        await faceapi.nets.tinyFaceDetector.loadFromUri(`${MODEL_URL}/tiny_face_detector`);
-        console.log('✓ Tiny Face Detector loaded');
-        
-        await faceapi.nets.faceLandmark68Net.loadFromUri(`${MODEL_URL}/face_landmark_68`);
-        console.log('✓ Face Landmark 68 loaded');
-        
-        await faceapi.nets.faceRecognitionNet.loadFromUri(`${MODEL_URL}/face_recognition`);
-        console.log('✓ Face Recognition loaded');
-        
-        await faceapi.nets.faceExpressionNet.loadFromUri(`${MODEL_URL}/face_expression`);
-        console.log('✓ Face Expression loaded');
-        
+        console.log("Loading face-api models...");
+
+        await tf.setBackend("webgl"); // or 'cpu' if webgl fails
+        await tf.ready();
+        console.log("TensorFlow backend:", tf.getBackend());
+
+        const MODEL_URL = "/models";
+        await faceapi.nets.tinyFaceDetector.loadFromUri(
+          `${MODEL_URL}/tiny_face_detector`
+        );
+        await faceapi.nets.faceLandmark68Net.loadFromUri(
+          `${MODEL_URL}/face_landmark_68`
+        );
+        await faceapi.nets.faceRecognitionNet.loadFromUri(
+          `${MODEL_URL}/face_recognition`
+        );
+        await faceapi.nets.faceExpressionNet.loadFromUri(
+          `${MODEL_URL}/face_expression`
+        );
+
         setModelsLoaded(true);
-        addNotification('✅ Face recognition models loaded successfully', 'success');
+        addNotification(
+          "✅ Face recognition models loaded successfully",
+          "success"
+        );
       } catch (error) {
-        console.error('❌ Error loading models:', error);
-        console.error('Error details:', error.message);
-        addNotification(`❌ Failed to load models: ${error.message}`, 'error');
+        console.error("❌ Error loading models:", error);
+        addNotification(`❌ Failed to load models: ${error.message}`, "error");
       }
     };
 
@@ -56,19 +70,24 @@ function FaceRecognition({ addNotification }) {
   const loadRegisteredFaces = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/faces?userId=default_user');
+      const response = await fetch(
+        "http://localhost:5000/api/faces?userId=default_user"
+      );
       const data = await response.json();
 
       if (data.success) {
         setRegisteredFaces(data.faces);
-        addNotification(`📋 Loaded ${data.faces.length} registered faces`, 'success');
-        
+        addNotification(
+          `📋 Loaded ${data.faces.length} registered faces`,
+          "success"
+        );
+
         // Load descriptors for recognition
         await loadFaceDescriptors();
       }
     } catch (error) {
-      console.error('Error loading faces:', error);
-      addNotification('❌ Failed to load registered faces', 'error');
+      console.error("Error loading faces:", error);
+      addNotification("❌ Failed to load registered faces", "error");
     } finally {
       setIsLoading(false);
     }
@@ -77,25 +96,31 @@ function FaceRecognition({ addNotification }) {
   // Load face descriptors for matching
   const loadFaceDescriptors = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/faces/descriptors?userId=default_user');
+      const response = await fetch(
+        "http://localhost:5000/api/faces/descriptors?userId=default_user"
+      );
       const data = await response.json();
 
       if (data.success && data.faces.length > 0) {
-        const labeledDescriptors = data.faces.map(face => {
+        const labeledDescriptors = data.faces.map((face) => {
           const descriptors = [new Float32Array(face.descriptor)];
           return new faceapi.LabeledFaceDescriptors(face.name, descriptors);
         });
 
         setLabeledDescriptors(labeledDescriptors);
-        
+
         // Create face matcher
         const matcher = new faceapi.FaceMatcher(labeledDescriptors, 0.6);
         setFaceMatcher(matcher);
-        
-        console.log('Face matcher initialized with', labeledDescriptors.length, 'faces');
+
+        console.log(
+          "Face matcher initialized with",
+          labeledDescriptors.length,
+          "faces"
+        );
       }
     } catch (error) {
-      console.error('Error loading descriptors:', error);
+      console.error("Error loading descriptors:", error);
     }
   };
 
@@ -103,30 +128,30 @@ function FaceRecognition({ addNotification }) {
   const startWebcam = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: 640, height: 480 }
+        video: { facingMode: "user", width: 640, height: 480 },
       });
-      
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         streamRef.current = stream;
-        addNotification('📷 Camera started', 'success');
+        addNotification("📷 Camera started", "success");
       }
     } catch (error) {
-      console.error('Error accessing webcam:', error);
-      addNotification('❌ Failed to access camera', 'error');
+      console.error("Error accessing webcam:", error);
+      addNotification("❌ Failed to access camera", "error");
     }
   };
 
   // Stop webcam
   const stopWebcam = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       setIsDetecting(false);
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
       }
-      addNotification('📷 Camera stopped', 'info');
+      addNotification("📷 Camera stopped", "info");
     }
   };
 
@@ -139,7 +164,7 @@ function FaceRecognition({ addNotification }) {
 
     const displaySize = {
       width: video.videoWidth,
-      height: video.videoHeight
+      height: video.videoHeight,
     };
 
     faceapi.matchDimensions(canvas, displaySize);
@@ -154,10 +179,13 @@ function FaceRecognition({ addNotification }) {
       if (detections.length > 0) {
         setDetectedFaces(detections);
 
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext("2d");
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        const resizedDetections = faceapi.resizeResults(detections, displaySize);
+        const resizedDetections = faceapi.resizeResults(
+          detections,
+          displaySize
+        );
 
         // Draw detections
         faceapi.draw.drawDetections(canvas, resizedDetections);
@@ -167,12 +195,12 @@ function FaceRecognition({ addNotification }) {
         if (faceMatcher) {
           resizedDetections.forEach((detection, i) => {
             const bestMatch = faceMatcher.findBestMatch(detection.descriptor);
-            
+
             // Draw label
             const box = detection.detection.box;
             const drawBox = new faceapi.draw.DrawBox(box, {
               label: bestMatch.toString(),
-              boxColor: bestMatch.label === 'unknown' ? '#ff0000' : '#00ff00'
+              boxColor: bestMatch.label === "unknown" ? "#ff0000" : "#00ff00",
             });
             drawBox.draw(canvas);
           });
@@ -180,11 +208,11 @@ function FaceRecognition({ addNotification }) {
           faceapi.draw.drawFaceExpressions(canvas, resizedDetections);
         }
       } else {
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext("2d");
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
     } catch (error) {
-      console.error('Detection error:', error);
+      console.error("Detection error:", error);
     }
   };
 
@@ -206,21 +234,21 @@ function FaceRecognition({ addNotification }) {
   // Register new face to database
   const registerFace = async () => {
     if (!newPersonName.trim()) {
-      addNotification('⚠️ Please enter a name', 'warning');
+      addNotification("⚠️ Please enter a name", "warning");
       return;
     }
 
     if (!videoRef.current || !modelsLoaded) {
-      addNotification('⚠️ Camera not ready', 'warning');
+      addNotification("⚠️ Camera not ready", "warning");
       return;
     }
 
     setIsLoading(true);
-    addNotification('📸 Capturing face...', 'info');
+    addNotification("📸 Capturing face...", "info");
 
     try {
       const video = videoRef.current;
-      
+
       // Perform a fresh detection to capture current face
       const detection = await faceapi
         .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
@@ -228,7 +256,10 @@ function FaceRecognition({ addNotification }) {
         .withFaceDescriptor();
 
       if (!detection) {
-        addNotification('⚠️ No face detected. Please position your face clearly in the camera.', 'warning');
+        addNotification(
+          "⚠️ No face detected. Please position your face clearly in the camera.",
+          "warning"
+        );
         setIsLoading(false);
         return;
       }
@@ -236,31 +267,34 @@ function FaceRecognition({ addNotification }) {
       // Get face descriptor
       const faceDescriptor = Array.from(detection.descriptor);
 
-      const response = await fetch('http://localhost:5000/api/faces/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("http://localhost:5000/api/faces/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: newPersonName,
           faceDescriptor: faceDescriptor,
-          userId: 'default_user'
+          userId: "default_user",
         }),
       });
 
       const data = await response.json();
 
       if (data.success) {
-        addNotification(`✅ ${newPersonName} registered successfully`, 'success');
-        setNewPersonName('');
+        addNotification(
+          `✅ ${newPersonName} registered successfully`,
+          "success"
+        );
+        setNewPersonName("");
         setRegistrationMode(false);
-        
+
         // Reload faces and descriptors
         await loadRegisteredFaces();
       } else {
-        addNotification('❌ Failed to register face', 'error');
+        addNotification("❌ Failed to register face", "error");
       }
     } catch (error) {
-      console.error('Registration error:', error);
-      addNotification('❌ Failed to register face', 'error');
+      console.error("Registration error:", error);
+      addNotification("❌ Failed to register face", "error");
     } finally {
       setIsLoading(false);
     }
@@ -271,20 +305,20 @@ function FaceRecognition({ addNotification }) {
     setIsLoading(true);
     try {
       const response = await fetch(`http://localhost:5000/api/faces/${id}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
 
       const data = await response.json();
 
       if (data.success) {
-        addNotification('✅ Person removed', 'success');
+        addNotification("✅ Person removed", "success");
         await loadRegisteredFaces();
       } else {
-        addNotification('❌ Failed to remove person', 'error');
+        addNotification("❌ Failed to remove person", "error");
       }
     } catch (error) {
-      console.error('Delete error:', error);
-      addNotification('❌ Failed to remove person', 'error');
+      console.error("Delete error:", error);
+      addNotification("❌ Failed to remove person", "error");
     } finally {
       setIsLoading(false);
     }
@@ -329,11 +363,19 @@ function FaceRecognition({ addNotification }) {
                   <button
                     onClick={isDetecting ? stopDetection : startDetection}
                     className={`flex items-center space-x-2 px-4 py-2 ${
-                      isDetecting ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
+                      isDetecting
+                        ? "bg-red-600 hover:bg-red-700"
+                        : "bg-green-600 hover:bg-green-700"
                     } text-white rounded-lg transition`}
                   >
-                    {isDetecting ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-                    <span>{isDetecting ? 'Stop Detection' : 'Start Detection'}</span>
+                    {isDetecting ? (
+                      <Square className="w-4 h-4" />
+                    ) : (
+                      <Play className="w-4 h-4" />
+                    )}
+                    <span>
+                      {isDetecting ? "Stop Detection" : "Start Detection"}
+                    </span>
                   </button>
 
                   <button
@@ -342,7 +384,7 @@ function FaceRecognition({ addNotification }) {
                     className="flex items-center space-x-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition disabled:opacity-50"
                   >
                     <UserPlus className="w-4 h-4" />
-                    <span>{registrationMode ? 'Cancel' : 'Register Face'}</span>
+                    <span>{registrationMode ? "Cancel" : "Register Face"}</span>
                   </button>
 
                   <button
@@ -360,7 +402,9 @@ function FaceRecognition({ addNotification }) {
                 disabled={isLoading}
                 className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition disabled:opacity-50 ml-auto"
               >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`}
+                />
                 <span>Refresh</span>
               </button>
             </div>
@@ -368,7 +412,9 @@ function FaceRecognition({ addNotification }) {
             {/* Registration Form */}
             {registrationMode && (
               <div className="mb-6 p-4 bg-purple-900 bg-opacity-30 rounded-lg border border-purple-400">
-                <h3 className="text-white font-semibold mb-3">Register New Person</h3>
+                <h3 className="text-white font-semibold mb-3">
+                  Register New Person
+                </h3>
                 <div className="flex gap-3">
                   <input
                     type="text"
@@ -383,20 +429,25 @@ function FaceRecognition({ addNotification }) {
                     disabled={isLoading}
                     className="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition disabled:opacity-50"
                   >
-                    {isLoading ? 'Saving...' : 'Register'}
+                    {isLoading ? "Saving..." : "Register"}
                   </button>
                 </div>
                 <p className="text-sm text-gray-400 mt-2">
-                  👀 Look directly at the camera, ensure good lighting, and click Register
+                  👀 Look directly at the camera, ensure good lighting, and
+                  click Register
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
-                  💡 Tip: Face should be clearly visible and well-lit for best results
+                  💡 Tip: Face should be clearly visible and well-lit for best
+                  results
                 </p>
               </div>
             )}
 
             {/* Video Preview */}
-            <div className="relative bg-black rounded-lg overflow-hidden mb-6" style={{ minHeight: '400px' }}>
+            <div
+              className="relative bg-black rounded-lg overflow-hidden mb-6"
+              style={{ minHeight: "400px" }}
+            >
               <video
                 ref={videoRef}
                 autoPlay
@@ -410,7 +461,7 @@ function FaceRecognition({ addNotification }) {
                   }
                 }}
               />
-              
+
               <canvas
                 ref={canvasRef}
                 className="absolute top-0 left-0 w-full h-full"
@@ -420,7 +471,9 @@ function FaceRecognition({ addNotification }) {
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="text-center">
                     <User className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-                    <p className="text-gray-400">Start camera to detect faces</p>
+                    <p className="text-gray-400">
+                      Start camera to detect faces
+                    </p>
                   </div>
                 </div>
               )}
@@ -448,9 +501,12 @@ function FaceRecognition({ addNotification }) {
                         key={index}
                         className="bg-slate-700 bg-opacity-50 rounded-lg p-3 border border-purple-400"
                       >
-                        <p className="text-white font-semibold">Face #{index + 1}</p>
+                        <p className="text-white font-semibold">
+                          Face #{index + 1}
+                        </p>
                         <p className="text-sm text-gray-400">
-                          {expressions[0].expression}: {Math.round(expressions[0].probability * 100)}%
+                          {expressions[0].expression}:{" "}
+                          {Math.round(expressions[0].probability * 100)}%
                         </p>
                       </div>
                     );
@@ -470,7 +526,9 @@ function FaceRecognition({ addNotification }) {
                 <div className="text-center py-8 bg-slate-700 bg-opacity-30 rounded-lg">
                   <Users className="w-12 h-12 text-gray-600 mx-auto mb-3" />
                   <p className="text-gray-400">No registered faces yet</p>
-                  <p className="text-sm text-gray-500 mt-2">Register your first person to get started</p>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Register your first person to get started
+                  </p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -484,7 +542,9 @@ function FaceRecognition({ addNotification }) {
                           <User className="w-6 h-6 text-white" />
                         </div>
                         <div>
-                          <p className="text-white font-semibold">{person.name}</p>
+                          <p className="text-white font-semibold">
+                            {person.name}
+                          </p>
                           <p className="text-sm text-gray-400">
                             {new Date(person.timestamp).toLocaleDateString()}
                           </p>

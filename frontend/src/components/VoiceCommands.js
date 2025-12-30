@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Mic, MicOff } from "lucide-react";
 
 function VoiceCommands({ setActiveModule, addNotification, speak }) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const recognitionRef = useRef(null);
-  const lastResultIndexRef = useRef(0);
+  // const lastResultIndexRef = useRef(0);
 
   useEffect(() => {
     // Check if browser supports Speech Recognition
@@ -155,7 +155,6 @@ function VoiceCommands({ setActiveModule, addNotification, speak }) {
         addNotification("Emergency Mode Activated", "warning");
         speak("Emergency mode activated. Say send SOS to alert contacts");
       },
-      
     };
 
     // Find matching command

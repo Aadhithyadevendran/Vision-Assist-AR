@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Phone, UserPlus, Users, AlertTriangle, MapPin, Clock, Trash2 } from 'lucide-react';
-
 function EmergencySOS({ addNotification }) {
   const [currentLocation, setCurrentLocation] = useState(null);
   const [emergencyContacts, setEmergencyContacts] = useState([]);
@@ -8,8 +7,6 @@ function EmergencySOS({ addNotification }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [showAddContact, setShowAddContact] = useState(false);
-  
-  // New contact form
   const [newContact, setNewContact] = useState({
     name: '',
     phone: '',

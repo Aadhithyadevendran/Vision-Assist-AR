@@ -467,14 +467,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
-import {
-  Navigation,
-  MapPin,
-  AlertTriangle,
-  Route,
-  Clock,
-  Phone,
-} from "lucide-react";
+import { Navigation, Route, Clock, Phone } from "lucide-react";
 
 // Fix Leaflet marker icons
 delete L.Icon.Default.prototype._getIconUrl;
@@ -518,6 +511,8 @@ function NavigationAssist({ addNotification }) {
   const watchIdRef = useRef(null);
 
   // 📍 Get current location
+  const locationNotifiedRef = useRef(false);
+
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -525,7 +520,11 @@ function NavigationAssist({ addNotification }) {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
         });
-        addNotification("📍 Location acquired", "success");
+
+        if (!locationNotifiedRef.current) {
+          addNotification("📍 Location acquired", "success");
+          locationNotifiedRef.current = true;
+        }
       },
       () => addNotification("❌ Location access denied", "error"),
       { enableHighAccuracy: true }
